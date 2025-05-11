@@ -10,10 +10,10 @@
 ## Development Environment & Tooling
 
 -   **Package Management**: `uv` is used for installing and managing Python dependencies, as specified in `.clinerules/overview.md`. Dependencies are listed in `requirements.txt`.
--   **Testing**: `pytest` is the framework used for running unit tests located in `test_gcn.py`.
+-   **Testing**: `pytest` is the framework used for running unit tests located in the `tests/` directory. Test files follow the `test_${module_name}.py` naming convention.
 -   **Code Formatting/Linting**: `ruff` is used for code formatting and linting, enforced via `.clinerules`.
 -   **Configuration**: Model parameters (`num_node_features`, `num_classes`, `hidden_dim`) are managed using `pydantic-settings` via the `ModelSettings` class in `config.py`. General settings (checkpoint and log directories) are managed via the `Settings` class in `config.py`.
--   **Automation**: `.clinerules` file is configured to automatically run `pytest` and `ruff format` whenever Python files (`main.py`, `test_gcn.py`, `config.py`) are changed.
+-   **Automation**: `.clinerules` file triggers `pytest` and `ruff format` whenever relevant Python files are changed.
 -   **Version Control**: `.git` directory indicates Git is used for version control. `.gitignore` specifies files/directories to exclude.
 -   **Python Version Management**: `.python-version` file suggests `pyenv` might be used to manage the Python version.
 -   **Virtual Environment**: `.venv` directory indicates a virtual environment is likely used (managed by `uv`).

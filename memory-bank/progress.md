@@ -2,31 +2,35 @@
 
 ## Current Status
 
--   Core GCN model implemented in `main.py`.
--   Model includes methods for training (`fit`, `train_step`), validation (`validate`), and prediction (`predict`).
--   Training loop supports batching via `DataLoader`, early stopping, checkpointing, and basic CSV logging.
--   Unit tests (`test_gcn.py`) cover core functionalities, including batch learning and prediction. All tests are currently passing.
--   `README.md` provides basic usage instructions.
+-   GCN model implementation refactored into `models/gcn.py`.
+-   A `BaseModel` class has been created in `models/base_model.py` to house shared training logic.
+-   The GCN model now inherits from `BaseModel`.
+-   Unit tests for the GCN model have been moved to `tests/test_gcn.py` and updated to reflect the new model location.
+-   The example script in `main.py` has been updated to import GCN from its new location.
+-   The Memory Bank documentation has been updated to reflect the new file structure and architecture.
+-   All core Memory Bank files have been initialized and updated.
 -   Project dependencies are managed using `uv` and `pyproject.toml`.
 -   Code formatting is enforced by `ruff`.
 -   Automation via `.clinerules` ensures tests and formatting run on file changes.
 -   Model parameters are configurable via `pydantic-settings`.
--   Memory Bank system has been initialized with the core files.
 
 ## What Works
 
--   GCN model definition and forward pass.
--   Training loop (`fit`) with batching, early stopping, checkpointing, and logging.
--   Prediction using the `predict` method.
--   Unit tests verifying model components and training process.
+-   GCN model definition and forward pass (now in `models/gcn.py`).
+-   Shared training loop (`fit`) with batching, early stopping, checkpointing, and logging (now in `models/base_model.py`).
+-   Prediction using the `predict` method (now in `models/gcn.py`).
+-   Unit tests verifying model components and training process (now in `tests/test_gcn.py`).
 -   Dependency management with `uv`.
 -   Automated code formatting and testing via `.clinerules`.
 -   Model parameter configuration using `pydantic-settings`.
+-   The project structure is now better organized for adding new GNN models.
 
 ## What's Left to Build
 
--   (No outstanding core requirements from the initial task description).
--   Potential improvements:
+-   Implement the LightGCN model in `models/lightgcn.py`.
+-   Create unit tests for the LightGCN model in `tests/test_lightgcn.py`.
+-   Update the example script in `main.py` to potentially demonstrate using LightGCN or allow switching between models.
+-   Potential improvements (carried over from previous status):
     -   More sophisticated validation/testing strategy in `fit` (e.g., using separate validation/test datasets/DataLoaders instead of reusing the training loader).
     -   Addressing the `PytestReturnNotNoneWarning` in `test_gcn_large_dataset` (if it still exists).
     -   More detailed README examples.
@@ -46,3 +50,5 @@
 -   Introduced `.clinerules` for automated testing and formatting.
 -   Initialized the Memory Bank system.
 -   Separated settings into `Settings` and `ModelSettings` for better organization.
+-   Refactored GCN implementation into `models/gcn.py` and introduced `models/base_model.py` for shared training logic.
+-   Refactored unit tests into the `tests/` directory, following the `test_${module_name}.py` naming convention.
