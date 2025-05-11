@@ -1,16 +1,12 @@
-from pathlib import Path
-
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
 import torch.optim as optim
 from torch_geometric.data import Data
 from torch_geometric.loader import DataLoader
-from torch_geometric.nn import GCNConv
 
-from config import ModelSettings, model_settings, settings
+from config import model_settings, settings
 from logger import set_logger
-from models.gcn import GCN # Import GCN from the new location
+from models.gcn import GCN  # Import GCN from the new location
 
 # Initialize logger using the custom function
 logger = set_logger()

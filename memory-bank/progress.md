@@ -13,10 +13,12 @@
 -   Code formatting is enforced by `ruff`.
 -   Automation via `.clinerules` ensures tests and formatting run on file changes.
 -   Model parameters are configurable via `pydantic-settings`.
+-   LightGCN's `_propagate_embeddings` method has been refactored to avoid `SparseTensor`.
 
 ## What Works
 
 -   GCN model definition and forward pass (now in `models/gcn.py`).
+-   LightGCN model definition and forward pass (now in `models/lightgcn.py`).
 -   Shared training loop (`fit`) with batching, early stopping, checkpointing, and logging (now in `models/base_model.py`).
 -   Prediction using the `predict` method (now in `models/gcn.py`).
 -   Unit tests verifying model components and training process (now in `tests/test_gcn.py`).
@@ -27,19 +29,18 @@
 
 ## What's Left to Build
 
--   Implement the LightGCN model in `models/lightgcn.py`.
--   Create unit tests for the LightGCN model in `tests/test_lightgcn.py`.
 -   Update the example script in `main.py` to potentially demonstrate using LightGCN or allow switching between models.
--   Potential improvements (carried over from previous status):
+-   Potential improvements:
     -   More sophisticated validation/testing strategy in `fit` (e.g., using separate validation/test datasets/DataLoaders instead of reusing the training loader).
-    -   Addressing the `PytestReturnNotNoneWarning` in `test_gcn_large_dataset` (if it still exists).
     -   More detailed README examples.
     -   Integration with a more robust experiment tracking system (e.g., MLflow server instead of just CSV).
 
 ## Known Issues
 
--   `test_gcn_large_dataset` returns the generated `Data` object, causing a `PytestReturnNotNoneWarning` (if it still exists). This doesn't affect test correctness but should be fixed for future pytest compatibility.
+-   The test `tests/test_gcn.py::test_gcn_large_dataset` is failing due to an AssertionError related to the expected log header format. This needs to be investigated and fixed.
 -   Validation and testing within the `fit` loop currently reuse the training `DataLoader`. This is not ideal for realistic model evaluation and should ideally use separate datasets/loaders.
+
+## Evolution of Decisions
 
 ## Evolution of Decisions
 

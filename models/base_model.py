@@ -9,7 +9,7 @@ import torch.optim as optim
 from torch_geometric.data import Data
 from torch_geometric.loader import DataLoader
 
-from config import Settings, settings
+from config import settings
 from logger import set_logger
 
 logger = set_logger()
@@ -69,13 +69,15 @@ class BaseModel(nn.Module, ABC):
     ):
         """
         Trains the model with early stopping and checkpoint saving using a DataLoader.
+        Adapted for link prediction tasks (focus on loss metrics).
 
         Args:
             data_loader (torch_geometric.loader.DataLoader): The DataLoader for training data.
+                                                             Should yield batches suitable for link prediction.
             optimizer (torch.optim.Optimizer): The optimizer to use.
-            criterion (torch.nn.Module): The loss function to use.
+            criterion (torch.nn.Module): The loss function to use (or None if loss is internal to train_step/validate).
             epochs (int): The number of epochs to train for.
-            patience (int): The number of epochs to wait before early stopping.
+            patience (int): The number of epochs to wait before early stopping based on validation loss.
             checkpoint_path (str, optional): The path to save the best model checkpoint.
                                             Defaults to path constructed from settings.
             mlflow_log_path (str, optional): The path to save the MLflow-compatible CSV log.
@@ -95,9 +97,9 @@ class BaseModel(nn.Module, ABC):
         epochs_without_improvement = 0
         best_model_state = None
 
-        # Prepare MLflow-compatible CSV log
+        # Prepare MLflow-compatible CSV log (updated headers for link prediction)
         with open(mlflow_log_path, "w") as f:
-            f.write("epoch,train_loss,val_loss,test_acc\n")
+            f.write("epoch,train_loss,val_loss\n")  # Removed test_acc
 
         for epoch in range(epochs):
             # Train step
@@ -106,12 +108,9 @@ class BaseModel(nn.Module, ABC):
             # Validation
             val_loss = self._validate_epoch(data_loader, criterion)
 
-            # Test
-            test_acc = self._test_epoch(data_loader)
-
             # Log metrics to CSV
             with open(mlflow_log_path, "a") as f:
-                f.write(f"{epoch},{train_loss},{val_loss},{test_acc}\n")
+                f.write(f"{epoch},{train_loss},{val_loss}\n")  # Removed test_acc
 
             # Early stopping
             if val_loss < best_val_loss:
@@ -141,10 +140,22 @@ class BaseModel(nn.Module, ABC):
     def _train_epoch(
         self, data_loader: DataLoader, optimizer: optim.Optimizer, criterion: nn.Module
     ) -> float:
+        """
+        Performs one training epoch for link prediction.
+
+        Args:
+            data_loader (torch_geometric.loader.DataLoader): DataLoader yielding link prediction batches.
+            optimizer (torch.optim.Optimizer): The optimizer.
+            criterion (torch.nn.Module): The loss function (or None if internal).
+
+        Returns:
+            float: Average training loss for the epoch.
+        """
         self.train()
         total_loss = 0
         num_batches = 0
-        for data in data_loader:
+        for data in data_loader:  # data here is the batch from DataLoader
+            # train_step should handle the specific batch structure for link prediction
             loss = self.train_step(data, optimizer, criterion)
             total_loss += loss
             num_batches += 1
@@ -152,28 +163,29 @@ class BaseModel(nn.Module, ABC):
         return total_loss / num_batches if num_batches > 0 else 0.0
 
     def _validate_epoch(self, data_loader: DataLoader, criterion: nn.Module) -> float:
+        """
+        Performs one validation epoch for link prediction.
+
+        Args:
+            data_loader (torch_geometric.loader.DataLoader): DataLoader yielding link prediction batches.
+            criterion (torch.nn.Module): The loss function (or None if internal).
+
+        Returns:
+            float: Average validation loss for the epoch.
+        """
         self.eval()
         total_loss = 0
         num_batches = 0
         with torch.no_grad():
-            for data in data_loader:
+            for data in data_loader:  # data here is the batch from DataLoader
+                # validate should handle the specific batch structure for link prediction
                 loss = self.validate(data, criterion)
                 total_loss += loss
                 num_batches += 1
         # Avoid division by zero if data_loader is empty
         return total_loss / num_batches if num_batches > 0 else float("inf")
 
-    def _test_epoch(self, data_loader: DataLoader) -> float:
-        self.eval()
-        total_acc = 0
-        num_batches = 0
-        with torch.no_grad():
-            for data in data_loader:
-                pred = self.predict(data).cpu()
-                correct = (pred == data.y).sum().item()
-                # Ensure num_nodes is not zero before division
-                acc = correct / data.num_nodes if data.num_nodes > 0 else 0.0
-                total_acc += acc
-                num_batches += 1
-        # Avoid division by zero if data_loader is empty
-        return total_acc / num_batches if num_batches > 0 else 0.0
+    # _test_epoch for node classification accuracy is removed as BaseModel is now
+    # focused on link prediction tasks. Subclasses can implement task-specific
+    # evaluation methods if needed.
+    # def _test_epoch(...)

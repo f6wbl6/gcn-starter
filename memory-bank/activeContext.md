@@ -4,10 +4,13 @@
 
 -   Refactoring the GCN implementation into a dedicated file and establishing a base class for GNN models.
 -   Refactoring unit tests to align with the new file structure and naming conventions.
+-   Refactoring LightGCN's propagation method to avoid `SparseTensor`.
 -   Updating Memory Bank documentation to reflect the refactoring.
 
 ## Recent Changes
 
+-   **Refactoring LightGCN Propagation**:
+    -   Modified the `_propagate_embeddings` method in `models/lightgcn.py` to use `torch.sparse_coo_tensor` and pass the resulting sparse tensor to `torch_geometric.utils.spmm`, removing the dependency on `torch_sparse.SparseTensor`.
 -   **Refactoring GCN Implementation**:
     -   Created a `models/` directory.
     -   Created `models/__init__.py`.
@@ -34,8 +37,7 @@
 ## Next Steps
 
 -   Update the remaining Memory Bank files (`progress.md`).
--   Run tests (`pytest`) to confirm the refactoring did not introduce errors.
--   Run formatting (`ruff format`) to ensure code style is consistent.
+-   Address the remaining test failure in `tests/test_gcn.py::test_gcn_large_dataset` (AssertionError related to log header).
 -   Attempt completion of the refactoring task.
 
 ## Important Patterns & Preferences
