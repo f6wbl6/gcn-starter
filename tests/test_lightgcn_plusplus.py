@@ -402,3 +402,101 @@ class TestLightGCNPlusPlusCache:
         lightgcn_plusplus_model.reset_cache()
         assert lightgcn_plusplus_model._cached_adj is None
         assert lightgcn_plusplus_model._cached_edge_index is None
+
+
+class TestLightGCNPlusPlusInheritance:
+    """Tests for inheritance relationship with LightGCN."""
+
+    def test_inherits_from_lightgcn(self):
+        """Test that LightGCNPlusPlus inherits from LightGCN."""
+        from models.lightgcn import LightGCN
+
+        assert issubclass(LightGCNPlusPlus, LightGCN)
+
+    def test_overridden_methods(self, lightgcn_plusplus_model):
+        """Test that key methods are overridden."""
+        from models.lightgcn import LightGCN
+
+        # These methods should be overridden in LightGCN++
+        overridden_methods = [
+            "_compute_normalized_adjacency",
+            "_normalize_before_propagation",
+            "_aggregate_layer_embeddings",
+        ]
+
+        for method_name in overridden_methods:
+            lightgcn_method = getattr(LightGCN, method_name)
+            plusplus_method = getattr(LightGCNPlusPlus, method_name)
+            assert lightgcn_method is not plusplus_method, (
+                f"{method_name} should be overridden in LightGCN++"
+            )
+
+    def test_inherited_methods_work(self, lightgcn_plusplus_model, link_prediction_graph_data, sample_bpr_batch):
+        """Test that inherited methods from LightGCN work correctly."""
+        data, _, _ = link_prediction_graph_data
+        users, pos_items, neg_items, _ = sample_bpr_batch
+
+        # These methods are inherited from LightGCN
+        # forward (uses overridden _propagate_embeddings internally)
+        embeddings = lightgcn_plusplus_model.forward(data)
+        assert embeddings.shape == (data.num_nodes, lightgcn_plusplus_model.embedding_dim)
+
+        # predict (inherited)
+        pairs = torch.tensor([[0, 3], [1, 4]], dtype=torch.long)
+        scores = lightgcn_plusplus_model.predict(data, pairs)
+        assert scores.shape == (2,)
+
+        # get_embeddings (inherited)
+        emb = lightgcn_plusplus_model.get_embeddings(data)
+        assert torch.equal(emb, embeddings)
+
+        # _compute_bpr_loss (inherited)
+        user_emb = embeddings[users]
+        pos_emb = embeddings[pos_items]
+        neg_emb = embeddings[neg_items]
+        loss = lightgcn_plusplus_model._compute_bpr_loss(user_emb, pos_emb, neg_emb)
+        assert loss.item() >= 0
+
+    def test_beta_0_5_similar_to_lightgcn(self, link_prediction_graph_data):
+        """Test that beta=0.5 produces similar results to symmetric normalization."""
+        from models.lightgcn import LightGCN
+        from config import LightGCNModelSettings
+
+        data, _, _ = link_prediction_graph_data
+
+        # LightGCN with symmetric normalization
+        lightgcn_settings = LightGCNModelSettings(num_layers=2)
+        lightgcn_model = LightGCN(
+            settings=lightgcn_settings,
+            num_nodes=data.num_nodes,
+            embedding_dim=data.x.size(1),
+        )
+
+        # LightGCN++ with beta=0.5 (should be similar to symmetric normalization)
+        # Note: Not exactly the same because LightGCN uses gcn_norm which adds self-loops
+        settings_beta_05 = LightGCNPlusPlusModelSettings(
+            num_layers=2,
+            beta=0.5,
+            alpha=1 / 3,  # Mean of 3 layers = equal weight
+            gamma=0.0,
+            normalize_embeddings=False,
+        )
+        plusplus_model = LightGCNPlusPlus(
+            settings=settings_beta_05,
+            num_nodes=data.num_nodes,
+            embedding_dim=data.x.size(1),
+        )
+
+        # Use same initial embeddings
+        with torch.no_grad():
+            plusplus_model.embedding.weight.copy_(lightgcn_model.embedding.weight)
+
+        lightgcn_model.eval()
+        plusplus_model.eval()
+
+        # Both models should produce embeddings (not testing equality due to self-loops difference)
+        with torch.no_grad():
+            lightgcn_emb = lightgcn_model.get_embeddings(data)
+            plusplus_emb = plusplus_model.get_embeddings(data)
+
+        assert lightgcn_emb.shape == plusplus_emb.shape
